@@ -68,10 +68,10 @@ GROWERS = [
                   "runs short, ask the bold ones and keep the rest for the demo. Near the end, test "
                   "one or two hypotheses as \"We think X. Is that true for you?\""),
             _questions([
-                "* What do you grow, on how many hectares, and on how many sites?",
+                "What do you grow, on how many hectares, and on how many sites?",
                 "* Who runs the crop day to day, and who runs the crew?",
                 "* When you bought your last big machine, who made the final call, and who else had a say?",
-                "Who brought in the last new thing you tried, and how did they get it through?",
+                "* Who brought in the last new thing you tried, and how did they get it through?",
             ], title="1 · The greenhouse and who decides"),
             _questions([
                 "* What new technology have you brought in over the last few years? How did it start: a demo, a trial, or a straight purchase?",
@@ -81,13 +81,13 @@ GROWERS = [
             _questions([
                 "* Which job is hardest to finish on time? What happened the last time it slipped?",
                 "* What have you done about staffing in the last two years: agency workers, higher pay, overtime, dropping a job?",
-                "Where did the money for your last investment come from, and what was cut or delayed to pay for it?",
+                "* Where did the money for your last investment come from, and what was cut or delayed to pay for it?",
                 "When do you set next year's labour and investment budget, who sets it, and was labour on the list last time?",
             ], title="3 · Proof it is urgent"),
             _questions([
                 "* How many people work in the crop at peak and in the quiet months? How many were you short last season?",
-                "* Roughly what does an hour of crew work cost you all in: wage, agency fee, housing, transport?",
-                "The last time that job ran late, what did it cost you: fruit lost, a lower grade, overtime, a missed delivery?",
+                "Roughly what does an hour of crew work cost you all in: wage, agency fee, housing, transport?",
+                "* What did being short of people cost you last season: fruit lost, a lower grade, overtime, missed deliveries?",
                 "How quickly did your last machine have to pay for itself?",
             ], title="4 · What the labour gap costs them (ask last)"),
             _text("Listen for",
@@ -127,7 +127,7 @@ GROWERS = [
                 "Crop, area and number of sites.",
                 "People at peak and in quiet months, and how many they were short last season.",
                 "All-in cost of a crew hour, as a range in their unit.",
-                "What the last late job cost them.",
+                "What being short of people cost them last season.",
                 "The payback their last machine had to meet.",
                 "The month next year's budget is set, and who sets it.",
             ], side=True),
