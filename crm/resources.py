@@ -72,11 +72,13 @@ GROWERS = [
                 "* Who runs the crop day to day, and who runs the crew?",
                 "* When you bought your last big machine, who made the final call, and who else had a say?",
                 "* Who brought in the last new thing you tried, and how did they get it through?",
+                "Do you grow other crops or run sites abroad? Are you building or buying more glass in the next few years?",
             ], title="1 · The greenhouse and who decides"),
             _questions([
                 "* What new technology have you brought in over the last few years? How did it start: a demo, a trial, or a straight purchase?",
                 "* Have you ever trialled a machine that wasn't finished yet? Where in the greenhouse did it run, how long, and how did it end?",
                 "What automation were you shown and turned down? Why?",
+                "* Has anyone quoted you for a harvest, deleafing or lowering robot? What was the price and the deal (buy, rent, per kilo), and what stopped you?",
             ], title="2 · Proof they try new things"),
             _questions([
                 "* Which job is hardest to finish on time? What happened the last time it slipped?",
@@ -89,6 +91,7 @@ GROWERS = [
                 "Roughly what does an hour of crew work cost you all in: wage, agency fee, housing, transport?",
                 "* What did being short of people cost you last season: fruit lost, a lower grade, overtime, missed deliveries?",
                 "How quickly did your last machine have to pay for itself?",
+                "What do you pay today for work done by a machine or an outside service, per hectare, per month or per kilo: bumblebees, scouting, crop protection, a trial?",
             ], title="4 · What the labour gap costs them (ask last)"),
             _text("Listen for",
                   "Your champion: the person who answers the trial questions with names and dates, or "
@@ -130,6 +133,8 @@ GROWERS = [
                 "What being short of people cost them last season.",
                 "The payback their last machine had to meet.",
                 "The month next year's budget is set, and who sets it.",
+                "Any robot quote they received: price, deal type, and why they said no.",
+                "What they pay per hectare, per month or per kilo for any machine or service today.",
             ], side=True),
         ],
     },
@@ -154,6 +159,8 @@ GROWERS = [
                 "Could a machine work at night or at weekends here? What would stand in the way?",
                 "What would it have to do for you to give it one path?",
                 "How would you expect to pay for something like this: buy, rent, or per kilo?",
+                "* Do the same people harvest, deleaf and lower? If harvest went to a machine, which jobs would those people still be needed for?",
+                "Who on your staff looks after machines today, and how many machines does one person look after?",
             ]),
             _text("Listen for",
                   "The unit they judge by: hours per path, kilos per hour, whether the crew finishes "
@@ -184,6 +191,8 @@ GROWERS = [
                 "Shift length, days per week, overtime and weekend work.",
                 "Rounds per week per job.",
                 "Whether nights and weekends are possible for a machine.",
+                "Whether the same people do harvest, deleafing and lowering.",
+                "How many machines one person looks after today.",
             ], side=True),
         ],
     },
