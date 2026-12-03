@@ -54,57 +54,82 @@ GROWERS = [
     {
         "id": "discovery", "track": "growers", "step": 1,
         "title": "Discovery call",
-        "goal": "Learn which job hurts, what they already tried, and who decides.",
+        "goal": "Learn their greenhouse and who decides, find your champion, and get proof they try new things, that labour is urgent, and what it costs them.",
         "done_stage": "call", "next_for": ["new", "contacted"],
         "sections": [
             _text("What to talk about",
-                  "Their greenhouse, not Vinea. Introduce yourself in one sentence, then ask about "
-                  "things that already happened: last week, last season, the last machine they "
-                  "turned down. Avoid \"would you use a robot that…\", because people answer "
-                  "hypotheticals politely. Listen for three things: which job hurts most, how they "
-                  "solve it today, and who decides on new equipment. Near the end, test one or two "
-                  "hypotheses as \"We think X. Is that true for you?\""),
+                  "Their greenhouse, not Vinea. Introduce yourself in one sentence, then go through "
+                  "four parts in order: the greenhouse and who decides, proof they try new things, "
+                  "proof the labour problem is urgent enough to move money, and what it costs them. "
+                  "Proof means things that already happened: last week, last season, the last "
+                  "machine, the last trial. Avoid \"would you use a robot that…\" and \"how urgent "
+                  "is it?\", because people answer hypotheticals politely. Money comes last, once "
+                  "they trust you; ask for \"roughly\" and accept a range in their own unit. If time "
+                  "runs short, ask the bold ones and keep the rest for the demo. Near the end, test "
+                  "one or two hypotheses as \"We think X. Is that true for you?\""),
             _questions([
-                "* Which jobs take the most crew hours in a normal week?",
+                "What do you grow, on how many hectares, and on how many sites?",
+                "* Who runs the crop day to day, and who runs the crew?",
+                "* When you bought your last big machine, who made the final call, and who else had a say?",
+                "* Who brought in the last new thing you tried, and how did they get it through?",
+            ], title="1 · The greenhouse and who decides"),
+            _questions([
+                "* What new technology have you brought in over the last few years? How did it start: a demo, a trial, or a straight purchase?",
+                "* Have you ever trialled a machine that wasn't finished yet? Where in the greenhouse did it run, how long, and how did it end?",
+                "What automation were you shown and turned down? Why?",
+            ], title="2 · Proof they try new things"),
+            _questions([
                 "* Which job is hardest to finish on time? What happened the last time it slipped?",
-                "* What automation have you tried or been shown? Why did you say no, or stop using it?",
-                "How do you staff that job today, and how has that changed in the last few years?",
-                "How long before a new person does it to your standard?",
-                "If one job were taken off your hands tomorrow, which one, and why?",
-                "Who is involved when you bring in a new machine or supplier? How did the last decision go?",
-                "When in the year do you plan next season's labour and investments?",
-            ]),
+                "* What have you done about staffing in the last two years: agency workers, higher pay, overtime, dropping a job?",
+                "* Where did the money for your last investment come from, and what was cut or delayed to pay for it?",
+                "When do you set next year's labour and investment budget, who sets it, and was labour on the list last time?",
+            ], title="3 · Proof it is urgent"),
+            _questions([
+                "* How many people work in the crop at peak and in the quiet months? How many were you short last season?",
+                "Roughly what does an hour of crew work cost you all in: wage, agency fee, housing, transport?",
+                "* What did being short of people cost you last season: fruit lost, a lower grade, overtime, missed deliveries?",
+                "How quickly did your last machine have to pay for itself?",
+            ], title="4 · What the labour gap costs them (ask last)"),
             _text("Listen for",
-                  "A problem they have already tried to fix. If they never looked for a fix, it is "
-                  "not a real pain. Praise for the idea tells you nothing."),
+                  "Your champion: the person who answers the trial questions with names and dates, or "
+                  "says \"I brought that in\". Get their name before you hang up; they may not be the "
+                  "one who signs. The decider: the name that comes up for the last big machine, not "
+                  "whoever is on the call. Urgency: money or effort already spent on the labour "
+                  "problem, or something cut to pay for it. If they never looked for a fix, it is "
+                  "not a real pain, and a grower without a real pain will not move money to a pilot. "
+                  "Praise for the idea tells you nothing."),
             _list("Before the meeting", [
                 "Look up the company, the crop, the size, and any press about robot trials there.",
                 "Pick one or two hypotheses to test.",
                 "Have two dates ready to offer for the demo.",
                 "If this first meeting is at their greenhouse, it is still the discovery call: move the card to call, and take the site-visit measurements while you are there.",
             ], side=True),
-            _ask("Can I show you what we're building for that job next week? Who else should see it?",
-                 "No date in the calendar, or \"send me something and I'll have a look.\""),
+            _ask("Can I show you what we're building for that job next week? Who else should see it? Could the person who decided on your last machine join?",
+                 "No date in the calendar, no name for who decides, or \"send me something and I'll have a look.\""),
             _list("Deliverables", [
                 "Recap message the same day: what you heard in their words, what you agreed, the demo date.",
                 "The call logged here, with a ✓ or ✗ on each hypothesis and a quote.",
+                "In the call log, one line per part: who decides and who the champion is, the trials they ran, what they spent or cut on staffing, and the cost figures with their units.",
                 "A synthesis note in the vault within the hour.",
                 "Anyone they named, added as a person and due today.",
             ], side=True),
             _list("Before the next meeting", [
                 "Cut the demo down to the one job they named.",
-                "List the figures you need from them in the demo.",
-                "Send the calendar invite, with the other people they named on it.",
+                "List the figures you still need from them in the demo.",
+                "Send the calendar invite, with the champion and the person who decides on it.",
             ], side=True),
             _list("Keep them warm", [
                 "The demo should be within a week or two, so the recap is enough.",
                 "If the demo slips, send one thing that came up in the call: an answer you promised, or a short clip of their job.",
+                "Keep the champion in the loop. They are the one pushing for you inside.",
             ], side=True),
             _list("Numbers to bring back", [
-                "Area and crop.",
-                "People per hectare, peak and quiet months.",
-                "Which jobs take which share of the hours.",
-                "How long their last machine decision took, and how many people were in it.",
+                "Crop, area and number of sites.",
+                "People at peak and in quiet months, and how many they were short last season.",
+                "All-in cost of a crew hour, as a range in their unit.",
+                "What being short of people cost them last season.",
+                "The payback their last machine had to meet.",
+                "The month next year's budget is set, and who sets it.",
             ], side=True),
         ],
     },
@@ -175,14 +200,14 @@ GROWERS = [
                   "costs them today. Ask who signs and which site in the first five minutes, "
                   "because the rest depends on it."),
             _questions([
-                "* Who would sign something like this for your company?",
+                "* On the first call you named who decides on a machine. Is that still right, and would they sign something like this?",
                 "* Which site and which section are we talking about?",
                 "* If one robot does one person's week of that job at your quality, is that a pass? If not, what is?",
                 "Does this speed include walking and moving trolleys, or only the handwork? Is it an average worker or your best?",
                 "Which one job would you start with?",
                 "Which quality line matters most, and what is your own crew's rate on it?",
                 "If it passes, what happens next on your side?",
-                "What does that job cost you today, per kilo, per plant or per hour?",
+                "On the first call you gave a rough cost for a crew hour. What does this one job cost you today, per kilo, per plant or per hour?",
                 "What could stop this even if the robot passes?",
                 "Have you signed a trial agreement or letter of intent before? Who checked it?",
             ]),
