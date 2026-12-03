@@ -409,8 +409,10 @@ function wire(main) {
   $$("[data-guide]", main).forEach((b) => b.onclick = () => openGuide(b.dataset.guide));
   $$("[data-act=copy-questions]", main).forEach((b) => b.onclick = guard(async () => {
     const g = state.guides.find((x) => x.id === state.guide);
-    const qs = g.sections.find((x) => x.kind === "questions");
-    await navigator.clipboard.writeText(qs.items.map((x, i) => `${i + 1}. ${x.q}`).join("\n"));
+    // Every question block of the guide, each under its own title when there are several.
+    const blocks = g.sections.filter((x) => x.kind === "questions");
+    const text = blocks.map((s) => (blocks.length > 1 ? `${s.title}\n` : "") + s.items.map((x, i) => `${i + 1}. ${x.q}`).join("\n"));
+    await navigator.clipboard.writeText(text.join("\n\n"));
     toast("Questions copied");
   }));
   // drafts
