@@ -165,9 +165,25 @@ def save_ledger(kind: str, d: date, data: dict) -> Path:
     return p
 
 
+def known_draft_ids(days: int = 21) -> set[str]:
+    """Every Gmail draft id any recent ledger already tracks (any status)."""
+    ids = set()
+    for p in RUNS_DIR.glob("*.json"):
+        try:
+            if (today() - date.fromisoformat(p.name[:10])).days > days:
+                continue
+        except ValueError:
+            continue
+        for item in json.loads(p.read_text(encoding="utf-8")).get("drafts", []):
+            if item.get("gmail_draft_id"):
+                ids.add(item["gmail_draft_id"])
+    return ids
+
+
 def open_ledger_items(days: int = 14) -> list[dict]:
-    """Drafts from recent ledgers that are still waiting for approval."""
-    out = []
+    """Drafts from recent ledgers that are still waiting for approval, once
+    per Gmail draft (the oldest ledger entry wins)."""
+    out, seen = [], set()
     for p in sorted(RUNS_DIR.glob("*.json")):
         try:
             d = date.fromisoformat(p.name[:10])
@@ -177,6 +193,10 @@ def open_ledger_items(days: int = 14) -> list[dict]:
             continue
         data = json.loads(p.read_text(encoding="utf-8"))
         for item in data.get("drafts", []):
+            gid = item.get("gmail_draft_id")
+            if gid and gid in seen:
+                continue
+            seen.add(gid)
             if item.get("status", "pending") == "pending":
                 out.append({**item, "ledger": p.name})
     return out

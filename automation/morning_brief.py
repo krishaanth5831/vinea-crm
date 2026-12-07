@@ -192,8 +192,9 @@ def recent_sent(conn, since: date) -> list[dict]:
 
 # ----------------------------------------------------------- write-back ----
 
-def write_back(conn, result: dict, today: date) -> dict:
-    """Facts the brief found go into the CRM; drafts get a CRM row too."""
+def write_back(conn, result: dict, today: date, known_drafts: set[str] = frozenset()) -> dict:
+    """Facts the brief found go into the CRM; new drafts get a CRM row too.
+    It never moves a date or rewrites a next step someone already set."""
     done = {"logged_sent": [], "logged_replies": [], "crm_drafts": 0}
     for s in result.get("sent_not_logged", []):
         p = db.get_person(conn, s["person_id"])
@@ -205,10 +206,9 @@ def write_back(conn, result: dict, today: date) -> dict:
         upd = {}
         if p["stage"] == "new":
             upd["stage"] = "contacted"
-        follow = (date.fromisoformat(at) + timedelta(days=cm.config.FOLLOW_UP_DAYS)).isoformat()
-        if not p["next_date"] or p["next_date"] < follow:
-            upd["next_date"] = follow
-            if not p["next_step"] or not HOLD_RE.search(p["next_step"]):
+        if not p["next_date"]:
+            upd["next_date"] = (date.fromisoformat(at) + timedelta(days=cm.config.FOLLOW_UP_DAYS)).isoformat()
+            if not p["next_step"]:
                 upd["next_step"] = f"No reply? Call {p['phone']}" if p["phone"] else "Follow up if no reply"
         if upd:
             db.update_person(conn, p["id"], upd)
@@ -222,8 +222,11 @@ def write_back(conn, result: dict, today: date) -> dict:
                      at=at + " 12:00:00", channel="email")
         done["logged_replies"].append(p["name"])
     for d in result.get("drafts", []):
+        if d.get("gmail_draft_id") in known_drafts:
+            d["existing"] = True  # already on an earlier ledger, with its own CRM row
+            continue
         pid = d.get("person_id")
-        if pid and not d.get("existing") and db.get_person(conn, pid):
+        if pid and db.get_person(conn, pid):
             row = db.create_draft(conn, pid, "email", d["subject"], d["body"])
             d["crm_draft_id"] = row["id"]
             done["crm_drafts"] += 1
@@ -236,7 +239,7 @@ def render(today: date, result: dict, due: list[dict], cands: list[dict], wa: li
            done: dict, pending: list[dict]) -> str:
     L = [f"# Morning Brief — {today.isoformat()} ({today:%A})", "",
          "Back to [[(C) Briefs Index]] · rules: [[(C) Brief Rules]]", ""]
-    drafts = result.get("drafts", [])
+    drafts = [d for d in result.get("drafts", []) if not d.get("existing")]
     needs = [e for e in result["emails"] if e["category"] == "needs_you"]
     calls = [x for x in due if re.search(r"\bcall\b", (x["next_step"] or "").lower())]
     L += ["## At a glance",
@@ -245,8 +248,8 @@ def render(today: date, result: dict, due: list[dict], cands: list[dict], wa: li
 
     L += ["## Drafts to approve", "Approve in Claude Code with `/send-drafts` (e.g. \"send 1, 3, 4\"), or open Gmail and send yourself.", ""]
     if drafts:
-        for i, d in enumerate(drafts, 1):
-            d["n"] = i
+        for d in drafts:
+            i = d["n"]
             to = ", ".join(d["to"])
             L.append(f"{i}. **{d['kind'].replace('_', ' ')}** to {to}: {d['summary']}  \n   _Subject: {d['subject']}_")
             probs = cm.copy_problems(d["body"])
@@ -383,17 +386,24 @@ def main() -> int:
     result = cm.run_claude(task, SCHEMA, allowed, model=args.model, log=run_dir / "claude.log")
     (run_dir / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1))
 
-    done = write_back(conn, result, today)
+    known = cm.known_draft_ids()
+    done = write_back(conn, result, today, known)
+    base = (existing or {}).get("drafts", [])  # a --force rerun keeps today's earlier items
+    n = max([b.get("n", 0) for b in base] + [0])
+    for d in result["drafts"]:
+        if not d.get("existing"):
+            n += 1
+            d["n"] = n
     note_name = f"(C) {today.isoformat()} Morning Brief"
     text = render(today, result, due, cands, wa, done, pending)
     (cm.BRIEFS_DIR / f"{note_name}.md").write_text(text, encoding="utf-8")
     cm.link_from_index(note_name, f"- [[{note_name}]]")
 
+    new_items = [{**{k: d.get(k) for k in ("n", "kind", "person_id", "to", "subject", "summary",
+                                            "gmail_draft_id", "thread_id", "crm_draft_id")},
+                  "status": "pending"} for d in result["drafts"] if not d.get("existing")]
     ledger = {"date": today.isoformat(), "kind": KIND, "complete": True,
-              "note": f"{note_name}.md",
-              "drafts": [{**{k: d.get(k) for k in ("n", "kind", "person_id", "to", "subject", "summary",
-                                                    "gmail_draft_id", "thread_id", "crm_draft_id", "existing")},
-                          "status": "pending"} for d in result["drafts"]],
+              "note": f"{note_name}.md", "drafts": base + new_items,
               "meetings": result["meetings"], "done": done}
     cm.save_ledger(KIND, today, ledger)
     cm.notify("Morning brief ready",

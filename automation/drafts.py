@@ -27,6 +27,10 @@ from automation import common as cm
 from automation.common import db
 
 
+# Only after these is "no reply? call/follow up in a week" the right next step.
+COLD_KINDS = {"follow_up", "last_email", "warm_nudge"}
+
+
 def _find(ref: str) -> tuple[Path, dict, dict]:
     name, _, n = ref.partition("#")
     path = cm.RUNS_DIR / f"{name}.json"
@@ -68,12 +72,14 @@ def cmd_sent(args) -> None:
             p = db.get_person(conn, pid)
             if p and p["track"] == "angels" and p["stage"] == "contacted":
                 db.update_person(conn, pid, {"stage": "updates"})
-    elif item.get("crm_draft_id"):
-        db.update_draft(conn, item["crm_draft_id"], {"status": "sent"})
-        _follow_up(conn, item["person_id"])
-    elif item.get("person_id"):
-        db.add_touch(conn, item["person_id"], "message", body=f"Sent: {item['subject']}", channel="email")
-        _follow_up(conn, item["person_id"])
+    else:
+        if item.get("crm_draft_id"):
+            # also books a follow-up date when the card has none
+            db.update_draft(conn, item["crm_draft_id"], {"status": "sent"})
+        elif item.get("person_id"):
+            db.add_touch(conn, item["person_id"], "message", body=f"Sent: {item['subject']}", channel="email")
+        if item.get("person_id") and item["kind"] in COLD_KINDS:
+            _follow_up(conn, item["person_id"])  # replies and thank-yous keep the step you set
     item["status"] = "sent"
     item["sent_on"] = date.today().isoformat()
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")

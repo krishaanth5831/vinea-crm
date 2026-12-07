@@ -44,7 +44,19 @@ SCHEMA = {
 }
 
 
-def recipients(conn) -> list[dict]:
+def leave_off() -> set[str]:
+    """Addresses listed under "Leave off the investor update" in the vault rules note."""
+    try:
+        text = cm.rules_text()
+    except FileNotFoundError:
+        return set()
+    _, _, section = text.partition("Leave off the investor update")
+    section = section.split("\n#", 1)[0]
+    return {a.lower() for a in re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+", section)}
+
+
+def recipients(conn, skip: set[str] | None = None) -> list[dict]:
+    skip = leave_off() if skip is None else skip
     stages = ("closed",) if INCLUDE_NEW else ("closed", "new")
     people = cm.rows(conn.execute(
         f"SELECT id, name, company, stage, email, next_step FROM people WHERE track = 'angels' "
@@ -55,7 +67,7 @@ def recipients(conn) -> list[dict]:
     out, seen = [], set()
     for p in people:
         addr = p["email"].strip().lower()
-        if addr in seen or OPT_OUT_RE.search(p["next_step"] or "") or \
+        if addr in seen or addr in skip or OPT_OUT_RE.search(p["next_step"] or "") or \
                 any(OPT_OUT_RE.search(b) for b in notes.get(p["id"], [])):
             continue
         seen.add(addr)

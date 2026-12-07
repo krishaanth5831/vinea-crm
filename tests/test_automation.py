@@ -125,4 +125,41 @@ def test_investor_recipients_skip_new_closed_and_opt_outs(conn):
     mk(conn, "Closed", "c@vc.com", stage="closed", track="angels")
     o = mk(conn, "Opted out", "d@vc.com", track="angels")
     db.add_touch(conn, o, "message", body="Reply 10 Nov: Please remove me", channel="email")
-    assert [r["name"] for r in monday_plan.recipients(conn)] == ["Warm angel"]
+    assert [r["name"] for r in monday_plan.recipients(conn, skip=set())] == ["Warm angel"]
+    assert monday_plan.recipients(conn, skip={"a@vc.com"}) == []
+
+
+def test_brief_write_back_never_moves_a_set_date(conn):
+    from automation.morning_brief import write_back
+    pid = mk(conn, "Shane", "s@farm.au", next_step="Waiting for Tue or Wed", next_date="2026-12-08")
+    write_back(conn, {"sent_not_logged": [{"person_id": pid, "to": "s@farm.au", "subject": "x", "date": "2026-12-06"}],
+                      "replies_found": [], "drafts": []}, TODAY)
+    p = db.get_person(conn, pid)
+    assert (p["next_step"], p["next_date"]) == ("Waiting for Tue or Wed", "2026-12-08")
+
+
+def test_known_drafts_are_not_added_twice(conn, tmp_path, monkeypatch):
+    from automation.morning_brief import write_back
+    monkeypatch.setattr(cm, "RUNS_DIR", tmp_path)
+    pid = mk(conn, "One", "one@x.nl")
+    d = {"kind": "reply", "person_id": pid, "to": ["one@x.nl"], "subject": "Re: x", "summary": "s",
+         "gmail_draft_id": "r1", "body": "b"}
+    for day in ("2026-12-06", "2026-12-07"):
+        (tmp_path / f"{day}-morning-brief.json").write_text(json.dumps({"drafts": [{**d, "n": 1, "status": "pending"}]}))
+    monkeypatch.setattr(cm, "today", lambda: TODAY)
+    assert len(cm.open_ledger_items()) == 1
+    res = {"sent_not_logged": [], "replies_found": [], "drafts": [dict(d)]}
+    write_back(conn, res, TODAY, cm.known_draft_ids())
+    assert res["drafts"][0]["existing"] and db.list_drafts(conn) == []
+
+
+def test_sending_a_reply_keeps_the_next_step(conn, tmp_path, monkeypatch):
+    monkeypatch.setattr(cm, "RUNS_DIR", tmp_path)
+    monkeypatch.setattr(cm, "crm", lambda readonly=False: conn)
+    pid = mk(conn, "Luis", "l@f.pt", next_step="WhatsApp Luis about Thursday", next_date="2026-12-08")
+    row = db.create_draft(conn, pid, "email", "Thank you", "b")
+    (tmp_path / "2026-12-07-post-meeting.json").write_text(json.dumps({"drafts": [
+        {"n": 1, "kind": "post_meeting", "person_id": pid, "subject": "Thank you", "crm_draft_id": row["id"], "status": "pending"}]}))
+    drafts.cmd_sent(Namespace(ref="2026-12-07-post-meeting#1"))
+    p = db.get_person(conn, pid)
+    assert (p["next_step"], p["next_date"]) == ("WhatsApp Luis about Thursday", "2026-12-08")
