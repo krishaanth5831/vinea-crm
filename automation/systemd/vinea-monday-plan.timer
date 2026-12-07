@@ -1,0 +1,10 @@
+[Unit]
+Description=Vinea Monday plan, Mondays at 07:45
+
+[Timer]
+OnCalendar=Mon *-*-* 07:45
+Persistent=true
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

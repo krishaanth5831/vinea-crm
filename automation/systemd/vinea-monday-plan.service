@@ -1,0 +1,19 @@
+[Unit]
+Description=Vinea Monday plan: X post ideas + weekly investor update
+After=network-online.target
+StartLimitIntervalSec=4h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/krishaanth/Desktop/personal_projects/github/vinea-crm
+Environment=PATH=/home/krishaanth/.local/bin:/usr/local/bin:/usr/bin:/bin
+# VINEA_SELF_EMAIL, VINEA_PHONE (and CLAUDE_CODE_OAUTH_TOKEN if you use a long-lived token) live
+# in this git-ignored file, so no address or token is committed.
+EnvironmentFile=-/home/krishaanth/Desktop/personal_projects/github/vinea-crm/data/automation.env
+ExecStart=/home/krishaanth/Desktop/personal_projects/github/vinea-crm/.venv/bin/python -m automation.monday_plan
+MemoryMax=2G
+TimeoutStartSec=75min
+# the laptop often wakes without network; retry instead of skipping the day
+Restart=on-failure
+RestartSec=15min
