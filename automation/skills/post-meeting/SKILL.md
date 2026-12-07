@@ -36,11 +36,11 @@ Paths:
 - `get_thread` on the Gemini email with `messageFormat: FULL_CONTENT`. The plain text holds the summary and next steps. In `htmlBody`, find `docs.google.com/document/d/<DOC_ID>`.
 - The transcript is in that Google Doc. Read it through Chrome, where the user is logged in:
   1. Open a tab on `https://docs.google.com/document/d/<DOC_ID>/edit`.
-  2. Run this in that tab with javascript_tool. Do not read the result in JS: its output is cut at about 1k characters.
+  2. Run this in that tab with javascript_tool. Docs blocks `innerHTML` (Trusted Types), so build the element. Do not read the result in JS: its output is cut at about 1k characters.
      ```js
-     fetch('/document/d/<DOC_ID>/export?format=txt').then(r => r.text()).then(t => { document.body.innerHTML = '<pre id="t"></pre>'; document.getElementById('t').textContent = t; });
+     await fetch('/document/d/<DOC_ID>/export?format=txt').then(r => r.text()).then(t => { const pre = document.createElement('pre'); pre.textContent = t; document.body.replaceChildren(pre); return t.length; })
      ```
-  3. Read it with `get_page_text`, then save it to `$TMPDIR/transcript.txt`.
+  3. Read it with `get_page_text` (max_chars 60000). The export holds Gemini's notes, a timestamped "Details" summary and the full transcript. Save a timestamped condensed transcript (who said what, keeping every figure and quote) to `$TMPDIR/transcript.txt`.
   4. Close the tab.
 - If Chrome isn't available, continue with the email summary and say that the transcript wasn't read.
 
