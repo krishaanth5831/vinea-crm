@@ -112,7 +112,9 @@ def followup_candidates(conn, today: date, pending_addresses: set[str],
     touches = _touches(conn)
     people = cm.rows(conn.execute(
         "SELECT id, name, company, track, stage, email, phone, next_step, next_date FROM people "
-        "WHERE email != '' AND stage NOT IN ('closed', 'new', 'updates')"))
+        "WHERE email != '' AND stage NOT IN ('closed', 'new', 'updates') "
+        # angels hear from us through the weekly investor update instead
+        "AND track != 'angels'"))
     cands, seen_addr = [], set()
     for p in people:
         addr = p["email"].strip().lower()
@@ -252,8 +254,12 @@ def render(today: date, result: dict, due: list[dict], cands: list[dict], wa: li
                 L.append(f"   ⚠ check: {'; '.join(probs)}")
     else:
         L.append("- None today.")
-    if pending:
-        L += ["", f"Still waiting from earlier: {len(pending)} drafts (see `/send-drafts`)."]
+    waiting = [x for x in pending if x["source"] != "crm"]
+    crm_li = [x for x in pending if x["source"] == "crm" and x["channel"] != "email"]
+    if waiting:
+        L += ["", f"Still waiting from earlier briefs: {len(waiting)} drafts (see `/send-drafts`)."]
+    if crm_li:
+        L += [f"On the CRM Today screen: {len(crm_li)} LinkedIn/WhatsApp drafts to send by hand."]
     L.append("")
 
     L += ["## Meetings today"]

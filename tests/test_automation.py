@@ -73,6 +73,12 @@ def test_warm_nudge_and_one_per_address(conn):
     assert len([n for n in got if n.startswith("Shared")]) == 1
 
 
+def test_angels_get_the_weekly_update_not_follow_ups(conn):
+    a = mk(conn, "Angel", "a@vc.com", track="angels")
+    sent(conn, a, "2026-11-20")
+    assert ladder(conn) == {}
+
+
 def test_pending_drafts_block_a_second_email(conn):
     a = mk(conn, "One", "one@x.nl")
     sent(conn, a, "2026-11-20")
