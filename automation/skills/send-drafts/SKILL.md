@@ -18,7 +18,7 @@ The morning brief (daily), the Monday plan and `/post-meeting` leave Gmail draft
 2. Show the user a short numbered list (number, kind, to, the one-line summary). Numbers the user gives ("send 1, 3, 4") refer to today's morning brief numbering when they match a `#n` in today's brief; otherwise to the list you showed. If the user has not said which ones, ask. "Send all" means every item listed.
 
 3. For each approved item, in order:
-   - `get_draft` with the draft id. If it no longer exists, the user probably sent or deleted it in Gmail: search `in:sent subject:"<subject>"` for the last few days. If it was sent, record it as sent (next step). If not, report it as missing and move on.
+   - `get_draft` with the draft id. If it no longer exists, the user probably sent or deleted it in Gmail: search `in:sent subject:"<subject>"` for the last few days. If it was sent, record it with `drafts sent <ref> --already-logged` when the CRM timeline already has that "Sent:" touch (the morning brief logs hand-sent mail), otherwise plain `drafts sent <ref>`. Don't send anything. If it wasn't sent, report it as missing and move on.
    - Check the draft's To matches the ledger's `to` (for `investor_update`: To is the user, recipients are in Bcc). If it differs, show the user and ask before sending.
    - `send_message` with `draftId` only (no other fields).
    - Record it: `.venv/bin/python -m automation.drafts sent <ref>`. This marks the CRM draft sent, logs the touch, moves a new card to contacted and books the follow-up date. For the investor update, it logs a touch on every Bcc recipient and moves contacted angels to the update list.
