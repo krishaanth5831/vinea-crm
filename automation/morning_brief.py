@@ -430,7 +430,8 @@ def main() -> int:
     doc_step(ledger, today, not args.no_open)
     cm.notify("Morning brief ready",
               f"{len(result['drafts'])} drafts · {len(result['meetings'])} meetings · "
-              f"{len([e for e in result['emails'] if e['category'] == 'needs_you'])} emails need you")
+              f"{len([e for e in result['emails'] if e['category'] == 'needs_you'])} emails need you\n"
+              + (ledger.get("doc_url") or "Claude Doc failed: open the vault note"))
     print(f"wrote {note_name}")
     return 0
 

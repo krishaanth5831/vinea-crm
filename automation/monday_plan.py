@@ -171,7 +171,8 @@ def main() -> int:
                     "status": "pending"}],
         "x_posts": result["x_posts"]})
     doc_step(cm.load_ledger(KIND, today), today, not args.no_open)
-    cm.notify("Monday plan ready", f"{len(result['x_posts'])} X posts · investor update for {len(recips)} investors")
+    doc = (cm.load_ledger(KIND, today) or {}).get("doc_url") or "Claude Doc failed: open the vault note"
+    cm.notify("Monday plan ready", f"{len(result['x_posts'])} X posts · investor update for {len(recips)} investors\n{doc}")
     print(f"wrote {note_name}")
     return 0
 
