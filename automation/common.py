@@ -255,6 +255,28 @@ def known_draft_ids(days: int = 21) -> set[str]:
     return ids
 
 
+def _subject_key(subject: str | None) -> str:
+    return re.sub(r"^(re|fwd?|sv|aw):\s*", "", (subject or "").strip(), flags=re.I).casefold()
+
+
+def find_open_sent(person_id: int, subject: str) -> list[tuple[Path, dict, dict]]:
+    """Waiting ledger drafts that match an email seen in Gmail Sent (same
+    person, or a Bcc recipient of an investor update, and the same subject).
+    Returns (ledger path, ledger data, the item inside that data)."""
+    out = []
+    for item in open_ledger_items(days=21):
+        if _subject_key(item.get("subject")) != _subject_key(subject):
+            continue
+        if item.get("person_id") != person_id and person_id not in (item.get("bcc_person_ids") or []):
+            continue
+        path = RUNS_DIR / item["ledger"]
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for d in data.get("drafts", []):
+            if d.get("n") == item.get("n") and d.get("gmail_draft_id") == item.get("gmail_draft_id"):
+                out.append((path, data, d))
+    return out
+
+
 def open_ledger_items(days: int = 14) -> list[dict]:
     """Drafts from recent ledgers that are still waiting for approval, once
     per Gmail draft (the oldest ledger entry wins)."""

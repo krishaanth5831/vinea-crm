@@ -60,29 +60,39 @@ def _follow_up(conn, pid: int) -> None:
     db.update_person(conn, pid, {"next_step": step, "next_date": nd})
 
 
-def cmd_sent(args) -> None:
-    path, data, item = _find(args.ref)
-    if item.get("status") == "sent":
-        print("already marked sent")
-        return
-    conn = cm.crm()
+def record_sent(conn, path, data: dict, item: dict, touch: bool = True) -> None:
+    """Book a sent draft in the CRM and its ledger. touch=False when the send
+    is already on the timeline (sent by hand and logged by the morning brief)."""
     if item["kind"] == "investor_update":
         for pid in item.get("bcc_person_ids", []):
-            db.add_touch(conn, pid, "message", body=f"Sent: {item['subject']} (weekly investor update)", channel="email")
+            if touch:
+                db.add_touch(conn, pid, "message", body=f"Sent: {item['subject']} (weekly investor update)", channel="email")
             p = db.get_person(conn, pid)
             if p and p["track"] == "angels" and p["stage"] == "contacted":
                 db.update_person(conn, pid, {"stage": "updates"})
     else:
         if item.get("crm_draft_id"):
-            # also books a follow-up date when the card has none
-            db.update_draft(conn, item["crm_draft_id"], {"status": "sent"})
-        elif item.get("person_id"):
+            if touch:  # also books a follow-up date when the card has none
+                db.update_draft(conn, item["crm_draft_id"], {"status": "sent"})
+            else:
+                conn.execute("UPDATE drafts SET status = 'sent', updated_at = ? WHERE id = ?",
+                             (db.now(), item["crm_draft_id"]))
+                conn.commit()
+        elif item.get("person_id") and touch:
             db.add_touch(conn, item["person_id"], "message", body=f"Sent: {item['subject']}", channel="email")
         if item.get("person_id") and item["kind"] in COLD_KINDS:
             _follow_up(conn, item["person_id"])  # replies and thank-yous keep the step you set
     item["status"] = "sent"
     item["sent_on"] = date.today().isoformat()
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def cmd_sent(args) -> None:
+    path, data, item = _find(args.ref)
+    if item.get("status") == "sent":
+        print("already marked sent")
+        return
+    record_sent(cm.crm(), path, data, item, touch=not getattr(args, "already_logged", False))
     print(f"recorded {args.ref} as sent")
 
 
@@ -138,6 +148,9 @@ def main() -> int:
     for name, fn in (("sent", cmd_sent), ("skip", cmd_skip)):
         p = sub.add_parser(name)
         p.add_argument("ref")
+        if name == "sent":
+            p.add_argument("--already-logged", action="store_true",
+                           help="sent by hand and already on the CRM timeline: no second touch")
         p.set_defaults(fn=fn)
     p = sub.add_parser("add")
     p.add_argument("--person", type=int)

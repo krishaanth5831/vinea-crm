@@ -192,3 +192,35 @@ def test_publish_failure_keeps_the_note(tmp_path, monkeypatch):
     monkeypatch.setattr(cm, "make_doc", boom)
     assert cm.publish(note, "Brief", tmp_path, open_it=False) == ""
     assert note.read_text(encoding="utf-8") == "# Brief\n\nbody"
+
+
+def test_hand_sent_drafts_are_booked_once(conn, tmp_path, monkeypatch):
+    from automation.morning_brief import write_back
+    monkeypatch.setattr(cm, "RUNS_DIR", tmp_path)
+    monkeypatch.setattr(cm, "today", lambda: TODAY)
+    luis = mk(conn, "Luis", "l@f.pt", next_step="WhatsApp Luis", next_date="2026-12-08")
+    wim = mk(conn, "Wim", "w@v.nl", next_step="Send one follow-up", next_date="2026-12-03")
+    angel = mk(conn, "Angel", "a@vc.com", track="angels", stage="contacted")
+    closed = mk(conn, "Edle", "e@s.no", stage="closed", next_step="Do not chase")
+    row = db.create_draft(conn, luis, "email", "Thank you for today, Luis", "b")
+    (tmp_path / "2026-12-07-post-meeting.json").write_text(json.dumps({"drafts": [
+        {"n": 1, "kind": "post_meeting", "person_id": luis, "subject": "Thank you for today, Luis",
+         "gmail_draft_id": "r9", "crm_draft_id": row["id"], "status": "pending"}]}))
+    (tmp_path / "2026-12-07-morning-brief.json").write_text(json.dumps({"drafts": [
+        {"n": 1, "kind": "follow_up", "person_id": wim, "subject": "Re: Wim, hi", "gmail_draft_id": "r1", "status": "pending"}]}))
+    (tmp_path / "2026-12-07-monday-plan.json").write_text(json.dumps({"drafts": [
+        {"n": 1, "kind": "investor_update", "person_id": None, "bcc_person_ids": [angel], "subject": "Vinea update",
+         "gmail_draft_id": "r2", "status": "pending"}]}))
+    sent = [{"person_id": luis, "to": "l@f.pt", "subject": "Thank you for today, Luis", "date": "2026-12-07"},
+            {"person_id": wim, "to": "w@v.nl", "subject": "Re: Wim, hi", "date": "2026-12-07"},
+            {"person_id": angel, "to": "a@vc.com", "subject": "Vinea update", "date": "2026-12-07"},
+            {"person_id": closed, "to": "e@s.no", "subject": "Re: thanks", "date": "2026-12-07"}]
+    write_back(conn, {"sent_not_logged": sent, "replies_found": [], "drafts": []}, TODAY)
+    assert cm.open_ledger_items() == []
+    assert conn.execute("SELECT status FROM drafts WHERE id = ?", (row["id"],)).fetchone()[0] == "sent"
+    for pid in (luis, wim, angel):
+        assert conn.execute("SELECT COUNT(*) FROM touches WHERE person_id = ?", (pid,)).fetchone()[0] == 1
+    assert db.get_person(conn, luis)["next_step"] == "WhatsApp Luis"         # a thank-you keeps the step
+    assert db.get_person(conn, wim)["next_step"].startswith("Follow up")    # a follow-up books the next one
+    assert db.get_person(conn, angel)["stage"] == "updates"
+    assert db.get_person(conn, closed)["next_date"] in ("", None)            # closed cards get no date

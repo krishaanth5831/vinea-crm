@@ -19,6 +19,7 @@ import sys
 from datetime import date, datetime, timedelta
 
 from automation import common as cm
+from automation import drafts
 from automation.common import db
 
 KIND = "morning-brief"
@@ -206,12 +207,14 @@ def write_back(conn, result: dict, today: date, known_drafts: set[str] = frozens
         upd = {}
         if p["stage"] == "new":
             upd["stage"] = "contacted"
-        if not p["next_date"]:
+        if not p["next_date"] and p["stage"] != "closed":
             upd["next_date"] = (date.fromisoformat(at) + timedelta(days=cm.config.FOLLOW_UP_DAYS)).isoformat()
             if not p["next_step"]:
                 upd["next_step"] = f"No reply? Call {p['phone']}" if p["phone"] else "Follow up if no reply"
         if upd:
             db.update_person(conn, p["id"], upd)
+        for path, data, item in cm.find_open_sent(p["id"], s["subject"]):
+            drafts.record_sent(conn, path, data, item, touch=False)  # sent by hand from Gmail
         done["logged_sent"].append(p["name"])
     for r in result.get("replies_found", []):
         p = db.get_person(conn, r["person_id"])
