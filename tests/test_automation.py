@@ -223,4 +223,5 @@ def test_hand_sent_drafts_are_booked_once(conn, tmp_path, monkeypatch):
     assert db.get_person(conn, luis)["next_step"] == "WhatsApp Luis"         # a thank-you keeps the step
     assert db.get_person(conn, wim)["next_step"].startswith("Follow up")    # a follow-up books the next one
     assert db.get_person(conn, angel)["stage"] == "updates"
+    assert db.get_person(conn, angel)["next_date"] in ("", None)             # investors get no date either
     assert db.get_person(conn, closed)["next_date"] in ("", None)            # closed cards get no date

@@ -207,7 +207,8 @@ def write_back(conn, result: dict, today: date, known_drafts: set[str] = frozens
         upd = {}
         if p["stage"] == "new":
             upd["stage"] = "contacted"
-        if not p["next_date"] and p["stage"] != "closed":
+        # closed cards and investors (the weekly update covers them) get no follow-up date
+        if not p["next_date"] and p["stage"] != "closed" and p["track"] != "angels":
             upd["next_date"] = (date.fromisoformat(at) + timedelta(days=cm.config.FOLLOW_UP_DAYS)).isoformat()
             if not p["next_step"]:
                 upd["next_step"] = f"No reply? Call {p['phone']}" if p["phone"] else "Follow up if no reply"
