@@ -15,7 +15,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import timedelta
+from datetime import date, timedelta
 
 from automation import common as cm
 from automation.common import db
@@ -99,14 +99,35 @@ def render(today, result: dict, recips: list[dict], ok_self: bool) -> str:
     return "\n".join(L)
 
 
+def doc_step(ledger: dict | None, day: date, open_it: bool) -> int:
+    """Copy the week's plan note into a Claude Doc and open it in Chrome."""
+    if not ledger or not ledger.get("note"):
+        print(f"no Monday plan for {day}")
+        return 1
+    run_dir = cm.RUNS_DIR / f"{day.isoformat()}-{KIND}-context"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    url = cm.publish(cm.BRIEFS_DIR / ledger["note"], f"Monday Plan — week of {day:%-d %b %Y}", run_dir, open_it)
+    if url:
+        ledger["doc_url"] = url
+        cm.save_ledger(KIND, day, ledger)
+        print(f"Claude Doc: {url}")
+    return 0 if url else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--model", default="opus")
+    ap.add_argument("--doc-only", action="store_true", help="only (re)make the Claude Doc from the vault note")
+    ap.add_argument("--no-open", action="store_true", help="make the Claude Doc but don't open Chrome")
+    ap.add_argument("--date", help="with --doc-only: the plan's date (default today)")
     args = ap.parse_args()
 
     today = cm.today()
+    if args.doc_only:
+        day = date.fromisoformat(args.date) if args.date else today
+        return doc_step(cm.load_ledger(KIND, day), day, not args.no_open)
     if (cm.load_ledger(KIND, today) or {}).get("complete") and not args.force:
         print(f"Monday plan for {today} already written")
         return 0
@@ -149,6 +170,7 @@ def main() -> int:
                     "gmail_draft_id": iu["gmail_draft_id"], "existing": iu.get("existing", False),
                     "status": "pending"}],
         "x_posts": result["x_posts"]})
+    doc_step(cm.load_ledger(KIND, today), today, not args.no_open)
     cm.notify("Monday plan ready", f"{len(result['x_posts'])} X posts · investor update for {len(recips)} investors")
     print(f"wrote {note_name}")
     return 0

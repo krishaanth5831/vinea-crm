@@ -330,6 +330,23 @@ def render(today: date, result: dict, due: list[dict], cands: list[dict], wa: li
     return "\n".join(L)
 
 
+# ------------------------------------------------------------ Claude Doc ----
+
+def doc_step(ledger: dict | None, today: date, open_it: bool) -> int:
+    """Copy today's brief note into a Claude Doc and open it in Chrome."""
+    if not ledger or not ledger.get("note"):
+        print(f"no brief for {today} yet")
+        return 1
+    run_dir = cm.RUNS_DIR / f"{today.isoformat()}-{KIND}-context"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    url = cm.publish(cm.BRIEFS_DIR / ledger["note"], f"Morning Brief — {today:%a %-d %b %Y}", run_dir, open_it)
+    if url:
+        ledger["doc_url"] = url
+        cm.save_ledger(KIND, today, ledger)
+        print(f"Claude Doc: {url}")
+    return 0 if url else 1
+
+
 # ----------------------------------------------------------------- main ----
 
 def main() -> int:
@@ -337,10 +354,14 @@ def main() -> int:
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--model", default="opus")
+    ap.add_argument("--doc-only", action="store_true", help="only (re)make today's Claude Doc from the vault note")
+    ap.add_argument("--no-open", action="store_true", help="make the Claude Doc but don't open Chrome")
     args = ap.parse_args()
 
     today = cm.today()
     existing = cm.load_ledger(KIND, today)
+    if args.doc_only:
+        return doc_step(existing, today, not args.no_open)
     if existing and existing.get("complete") and not args.force:
         print(f"brief for {today} already written")
         return 0
@@ -406,6 +427,7 @@ def main() -> int:
               "note": f"{note_name}.md", "drafts": base + new_items,
               "meetings": result["meetings"], "done": done}
     cm.save_ledger(KIND, today, ledger)
+    doc_step(ledger, today, not args.no_open)
     cm.notify("Morning brief ready",
               f"{len(result['drafts'])} drafts · {len(result['meetings'])} meetings · "
               f"{len([e for e in result['emails'] if e['category'] == 'needs_you'])} emails need you")

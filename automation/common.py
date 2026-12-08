@@ -115,6 +115,78 @@ def notify(title: str, body: str) -> None:
         subprocess.run(["notify-send", "-a", "Vinea", title, body], capture_output=True)
 
 
+# ----------------------------------------------------- Claude Doc + Chrome ----
+
+DOC_SCHEMA = {"type": "object", "properties": {"url": {"type": "string"}, "error": {"type": "string"}},
+              "required": ["url"]}
+WIKILINK_RE = re.compile(r"\[\[([^\]|]+)\|?([^\]]*)\]\]")
+
+
+def doc_markdown(text: str) -> str:
+    """The vault note, readable outside Obsidian: no 'Back to' line, and
+    [[wikilinks]] become their plain names."""
+    lines = [l for l in text.splitlines() if not l.startswith(("Back to [[", "Claude Doc: "))]
+    text = "\n".join(lines)
+    return WIKILINK_RE.sub(lambda m: (m.group(2) or m.group(1)).removeprefix("(C) "), text)
+
+
+def make_doc(title: str, markdown: str, run_dir: Path) -> str:
+    """Create a Claude Doc holding `markdown` and return its claude.ai link.
+    The call's arguments are built here, so the model only passes them on."""
+    body = markdown.split("\n", 1)
+    first = body[0] if body[0].startswith("# ") else f"# {title}"
+    rest = body[1] if body[0].startswith("# ") else markdown
+    md = f"{first}\n\n<?claude block asof?> · <?claude block me?>\n{rest}"
+    container = {"kind": "project", "create": {"name": title, "doc": {
+        "blocks": {"asof": {"type": "date", "value": today().isoformat()}, "me": {"type": "mention", "user": "me"}},
+        "markdown": md}}}
+    src = run_dir / "doc_container.json"
+    src.write_text(json.dumps(container, ensure_ascii=False, indent=1), encoding="utf-8")
+    task = (f"Create one Claude Doc. Read the file {src} with the Read tool: it is a JSON object. Then call the "
+            "Claude Docs `batch` tool ONCE with `batch` = [] and `container` = that JSON object, unchanged: "
+            "every character of its markdown exactly as in the file, nothing added, dropped, reworded or "
+            "summarised. Do not edit the doc afterwards and do not create a second one. If the call is refused, "
+            "read the refusal (call `guide` with the refusal code if needed), fix only what it names and send it "
+            "again. Return the doc's claude.ai link from the reply in `url` (empty, with the reason in `error`, "
+            "if no doc was created).")
+    out = run_claude(task, DOC_SCHEMA, DOCS + read_scope(run_dir), model="sonnet", effort="low",
+                     timeout=900, log=run_dir / "doc.log")
+    url = (out.get("url") or "").strip()
+    if not url.startswith("https://"):
+        raise RuntimeError(out.get("error") or f"no doc link: {url!r}")
+    return url
+
+
+def open_in_chrome(url: str) -> None:
+    """Open the link in Chrome. Started as its own transient unit, so a Chrome
+    that this starts is not killed when the timer's service ends."""
+    browser = shutil.which("google-chrome") or shutil.which("xdg-open")
+    if not browser:
+        return
+    cmd = [browser, url]
+    if shutil.which("systemd-run"):
+        cmd = ["systemd-run", "--user", "--collect", "--quiet", "--unit", f"vinea-open-{os.getpid()}"] + cmd
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def publish(note_path: Path, title: str, run_dir: Path, open_it: bool = True) -> str:
+    """Copy a vault note into a new Claude Doc, put the link under the note's
+    title and open it in Chrome. Returns the link, or '' if the doc failed
+    (the vault note is written either way)."""
+    text = note_path.read_text(encoding="utf-8")
+    try:
+        url = make_doc(title, doc_markdown(text), run_dir)
+    except Exception as e:  # the brief itself must not fail on this
+        print(f"Claude Doc failed: {e}", file=sys.stderr)
+        return ""
+    text = re.sub(r"\n\nClaude Doc: \S+", "", text, count=1)
+    head, sep, rest = text.partition("\n\n")
+    note_path.write_text(f"{head}\n\nClaude Doc: {url}{sep}{rest}", encoding="utf-8")
+    if open_it:
+        open_in_chrome(url)
+    return url
+
+
 # ------------------------------------------------------------------ CRM ----
 
 def crm(readonly: bool = False) -> sqlite3.Connection:

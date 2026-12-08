@@ -163,3 +163,32 @@ def test_sending_a_reply_keeps_the_next_step(conn, tmp_path, monkeypatch):
     drafts.cmd_sent(Namespace(ref="2026-12-07-post-meeting#1"))
     p = db.get_person(conn, pid)
     assert (p["next_step"], p["next_date"]) == ("WhatsApp Luis about Thursday", "2026-12-08")
+
+
+def test_doc_markdown_drops_obsidian_bits():
+    text = "# Brief\n\nClaude Doc: https://x\n\nBack to [[(C) Briefs Index]] · rules: [[(C) Brief Rules]]\n\n- see [[Notes/(C) A note|the note]] and [[(C) B]]"
+    out = cm.doc_markdown(text)
+    assert "Back to" not in out and "Claude Doc:" not in out and "[[" not in out
+    assert "the note" in out and "- see the note and B" in out
+
+
+def test_publish_puts_link_under_title_once(tmp_path, monkeypatch):
+    note = tmp_path / "n.md"
+    note.write_text("# Brief\n\nBack to [[(C) Briefs Index]]\n\n## A\nx", encoding="utf-8")
+    links = iter(["https://claude.ai/artifact/one", "https://claude.ai/artifact/two"])
+    monkeypatch.setattr(cm, "make_doc", lambda title, md, run_dir: next(links))
+    assert cm.publish(note, "Brief", tmp_path, open_it=False) == "https://claude.ai/artifact/one"
+    cm.publish(note, "Brief", tmp_path, open_it=False)  # a rerun replaces the link
+    text = note.read_text(encoding="utf-8")
+    assert text.startswith("# Brief\n\nClaude Doc: https://claude.ai/artifact/two\n\nBack to")
+    assert text.count("Claude Doc:") == 1
+
+
+def test_publish_failure_keeps_the_note(tmp_path, monkeypatch):
+    note = tmp_path / "n.md"
+    note.write_text("# Brief\n\nbody", encoding="utf-8")
+    def boom(*a):
+        raise RuntimeError("no docs")
+    monkeypatch.setattr(cm, "make_doc", boom)
+    assert cm.publish(note, "Brief", tmp_path, open_it=False) == ""
+    assert note.read_text(encoding="utf-8") == "# Brief\n\nbody"
