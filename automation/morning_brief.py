@@ -73,7 +73,8 @@ SCHEMA = {
         "meetings": {"type": "array", "items": {"type": "object", "properties": {
             "time": {"type": "string"}, "title": {"type": "string"}, "with": {"type": "string"},
             "person_ids": {"type": "array", "items": {"type": "integer"}},
-            "doc_url": {"type": "string"}, "summary": {"type": "string"}},
+            "doc_url": {"type": "string"}, "join_url": {"type": "string"},
+            "summary": {"type": "string"}},
             "required": ["time", "title", "with", "doc_url", "summary"]}},
     },
     "required": ["inbox_overview", "emails", "action_items", "linkedin", "sent_not_logged",
@@ -239,6 +240,35 @@ def write_back(conn, result: dict, today: date, known_drafts: set[str] = frozens
 
 # --------------------------------------------------------------- render ----
 
+def render_meetings(meetings: list[dict]) -> list[str]:
+    """The meetings come first in the brief: time, who, the prep doc and the
+    Meet link, then what the meeting is for."""
+    L = ["## Meetings today"]
+    for m in sorted(meetings or [], key=lambda m: m.get("time", "")):
+        links = [f"[prep doc]({m['doc_url']})" if is_link(m.get("doc_url")) else "no prep doc"]
+        if is_link(m.get("join_url")):
+            links.append(f"[join]({m['join_url']})")
+        L.append(f"- **{m['time']}: {m['with']}** ({m['title']}) · {' · '.join(links)}  \n  {m['summary']}")
+    if not meetings:
+        L.append("- No meetings with other people on the calendar today.")
+    return L + [""]
+
+
+def is_link(url) -> bool:
+    return isinstance(url, str) and url.startswith("https://")
+
+
+def merge_meetings(earlier: list[dict], new: list[dict]) -> list[dict]:
+    """A --force rerun skips meetings that already have a prep doc, so keep the
+    earlier ones and add the new ones (by title)."""
+    seen = {m["title"] for m in new}
+    return [m for m in earlier if m["title"] not in seen and is_link(m.get("doc_url"))] + list(new)
+
+
+def meeting_line(m: dict) -> str:
+    return f"{m.get('time', '').split('–')[0].split('-')[0].strip()} {m.get('with', '').split(' (')[0]}"
+
+
 def render(today: date, result: dict, due: list[dict], cands: list[dict], wa: list[dict],
            done: dict, pending: list[dict]) -> str:
     L = [f"# Morning Brief — {today.isoformat()} ({today:%A})", "",
@@ -246,6 +276,7 @@ def render(today: date, result: dict, due: list[dict], cands: list[dict], wa: li
     drafts = [d for d in result.get("drafts", []) if not d.get("existing")]
     needs = [e for e in result["emails"] if e["category"] == "needs_you"]
     calls = [x for x in due if re.search(r"\bcall\b", (x["next_step"] or "").lower())]
+    L += render_meetings(result["meetings"])
     L += ["## At a glance",
           f"- {len(needs)} emails need you · {len(drafts)} drafts to approve · {len(result['meetings'])} meetings today · "
           f"{len(calls)} calls due · {len(result['action_items'])} action items", ""]
@@ -267,14 +298,6 @@ def render(today: date, result: dict, due: list[dict], cands: list[dict], wa: li
         L += ["", f"Still waiting from earlier briefs: {len(waiting)} drafts (see `/send-drafts`)."]
     if crm_li:
         L += [f"On the CRM Today screen: {len(crm_li)} LinkedIn/WhatsApp drafts to send by hand."]
-    L.append("")
-
-    L += ["## Meetings today"]
-    for m in result["meetings"] or []:
-        link = f"[prep doc]({m['doc_url']})" if m.get("doc_url") else "no doc"
-        L.append(f"- **{m['time']} {m['title']}** with {m['with']}: {m['summary']} · {link}")
-    if not result["meetings"]:
-        L.append("- None.")
     L.append("")
 
     L += ["## Inbox", result["inbox_overview"], ""]
@@ -348,6 +371,11 @@ def doc_step(ledger: dict | None, today: date, open_it: bool) -> int:
         ledger["doc_url"] = url
         cm.save_ledger(KIND, today, ledger)
         print(f"Claude Doc: {url}")
+    if open_it:  # one tab per meeting, after the brief, in time order
+        for m in sorted(ledger.get("meetings") or [], key=lambda m: m.get("time", "")):
+            if is_link(m.get("doc_url")):
+                cm.open_in_chrome(m["doc_url"])
+                print(f"prep doc {meeting_line(m)}: {m['doc_url']}")
     return 0 if url else 1
 
 
@@ -419,6 +447,7 @@ def main() -> int:
         if not d.get("existing"):
             n += 1
             d["n"] = n
+    result["meetings"] = merge_meetings((existing or {}).get("meetings", []), result["meetings"])
     note_name = f"(C) {today.isoformat()} Morning Brief"
     text = render(today, result, due, cands, wa, done, pending)
     (cm.BRIEFS_DIR / f"{note_name}.md").write_text(text, encoding="utf-8")
@@ -432,8 +461,10 @@ def main() -> int:
               "meetings": result["meetings"], "done": done}
     cm.save_ledger(KIND, today, ledger)
     doc_step(ledger, today, not args.no_open)
+    meets = sorted(result["meetings"], key=lambda m: m.get("time", ""))
     cm.notify("Morning brief ready",
-              f"{len(result['drafts'])} drafts · {len(result['meetings'])} meetings · "
+              ("Meetings: " + ", ".join(meeting_line(m) for m in meets) + "\n" if meets else "No meetings today\n")
+              + f"{len(result['drafts'])} drafts · "
               f"{len([e for e in result['emails'] if e['category'] == 'needs_you'])} emails need you\n"
               + (ledger.get("doc_url") or "Claude Doc failed: open the vault note"))
     print(f"wrote {note_name}")

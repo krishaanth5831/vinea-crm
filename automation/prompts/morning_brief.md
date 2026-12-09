@@ -43,12 +43,15 @@ G. MEETINGS TODAY. List today's calendar events (list_events, from {{TODAY}}T00:
       - Who: name, role, company, what they grow or do, CRM track and stage, how we met.
       - So far: what happened in earlier meetings, calls and emails, newest first, with dates. Facts and figures they gave are fine here (internal doc).
       - Goal of this meeting: which playbook meeting this is (for growers: discovery call, demo, criteria meeting, site visit, LOI walk-through) and what it must end with.
-      - Points to discuss: the questions to ask, taken from the playbook stage and from what is still open.
+      - Agenda: three to five lines that fit the meeting's length, in order, so he can run the meeting from this doc.
+      - Questions to ask: the exact questions, written as he would say them, taken from the playbook stage and from what is still open (gaps in the CRM card and the earlier notes).
+      - Talking points: what Krishaanth says, not asks: how he opens, what to recap from their last contact, what to show or explain about Vinea at this stage, and answers ready for the objections they raised before.
       - Deliverables: what Krishaanth promised them and what they promised him, and whether each is done; what he should have ready for this meeting.
       - Watch-outs: their objections or concerns so far, and the rules that matter (no numbers in what he sends after, discovery before demo).
       - The ask to close with.
       Keep it tight: bullets, no filler.
-   3. Report the doc URL (the claude.ai link the tool returns) and a one-line summary. If you cannot create the doc, say why in the summary and still return the prep points in it.
+   3. Report the doc URL (the claude.ai link the tool returns), the event's Google Meet link as join_url (if it has one) and a one-line summary. If creating the doc fails, try once more; if it still fails, say why in the summary and still return the prep points in it.
+   Every meeting with another person gets its own doc, also the ones that are not with growers (investors, engineers, students, partners): then the playbook does not apply, so set the goal from the emails and messages with them.
 
 FINAL CHECK before you answer: re-read every draft body you created. No URL or domain, no digits except dates of earlier contact and the signature phone, no banned word, exact signature, opt-out line only on cold follow-ups and last emails, one draft per address. If a draft breaks a rule you cannot fix (you cannot edit drafts), mention it in that draft's summary starting with "CHECK:".
 

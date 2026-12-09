@@ -225,3 +225,48 @@ def test_hand_sent_drafts_are_booked_once(conn, tmp_path, monkeypatch):
     assert db.get_person(conn, angel)["stage"] == "updates"
     assert db.get_person(conn, angel)["next_date"] in ("", None)             # investors get no date either
     assert db.get_person(conn, closed)["next_date"] in ("", None)            # closed cards get no date
+
+
+MEETINGS = [
+    {"time": "16:00–16:30", "title": "Luke call", "with": "Luke Hibberd (Abbey View)", "summary": "discovery",
+     "doc_url": "https://claude.ai/artifact/luke", "join_url": "https://meet.google.com/l"},
+    {"time": "10:00–10:30", "title": "Demo Thomas", "with": "Thomas Henniger (Zorbau)", "summary": "demo",
+     "doc_url": "https://claude.ai/artifact/thomas"},
+]
+
+
+def test_brief_opens_every_meeting_prep_doc(tmp_path, monkeypatch):
+    from automation import morning_brief as mb
+    monkeypatch.setattr(cm, "RUNS_DIR", tmp_path)
+    monkeypatch.setattr(cm, "BRIEFS_DIR", tmp_path)
+    (tmp_path / "n.md").write_text("# Brief\n\nbody", encoding="utf-8")
+    monkeypatch.setattr(cm, "make_doc", lambda title, md, run_dir: "https://claude.ai/artifact/brief")
+    calls = []
+    monkeypatch.setattr(cm.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(cm.subprocess, "Popen", lambda cmd, **kw: calls.append(cmd))
+    ledger = {"note": "n.md", "meetings": MEETINGS + [{"time": "12:00", "title": "x", "with": "y",
+                                                       "summary": "doc failed", "doc_url": ""}]}
+    assert mb.doc_step(ledger, TODAY, True) == 0
+    assert [c[-1] for c in calls] == ["https://claude.ai/artifact/brief", "https://claude.ai/artifact/thomas",
+                                      "https://claude.ai/artifact/luke"]
+    units = [c[c.index("--unit") + 1] for c in calls]
+    assert len(set(units)) == len(units)  # a reused unit name makes the later opens fail
+    calls.clear()
+    mb.doc_step(ledger, TODAY, False)
+    assert calls == []
+
+
+def test_meetings_come_first_in_the_brief():
+    from automation import morning_brief as mb
+    result = {"meetings": MEETINGS, "emails": [], "drafts": [], "action_items": [], "linkedin": [],
+              "inbox_overview": "quiet", "not_drafted": [], "replies_found": [], "sent_not_logged": []}
+    text = mb.render(TODAY, result, [], [], [], {"logged_sent": [], "logged_replies": [], "crm_drafts": 0}, [])
+    assert text.index("## Meetings today") < text.index("## At a glance") < text.index("## Drafts to approve")
+    assert text.index("Thomas Henniger") < text.index("Luke Hibberd")
+    assert "[prep doc](https://claude.ai/artifact/luke) · [join](https://meet.google.com/l)" in text
+
+
+def test_a_forced_rerun_keeps_the_meetings_already_prepared():
+    from automation.morning_brief import merge_meetings
+    new = [{"time": "18:00", "title": "Late booking", "with": "Z", "summary": "s", "doc_url": "https://claude.ai/artifact/z"}]
+    assert [m["title"] for m in merge_meetings(MEETINGS, new)] == ["Luke call", "Demo Thomas", "Late booking"]
