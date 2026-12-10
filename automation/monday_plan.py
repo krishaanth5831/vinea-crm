@@ -24,6 +24,7 @@ KIND = "monday-plan"
 # Investor update list = every angel with an address who has heard from us,
 # minus closed cards and anyone who asked to be left alone.
 INCLUDE_NEW = False  # True would also mail angels who never got a first email
+PRIVATE_TRACKS = {"cofounders"}  # never fed to the posts or the investor update
 OPT_OUT_RE = re.compile(r"remove me|opted? out|unsubscribe|never contact|do not contact|don'?t contact|not interested", re.I)
 
 SCHEMA = {
@@ -53,6 +54,16 @@ def leave_off() -> set[str]:
     _, _, section = text.partition("Leave off the investor update")
     section = section.split("\n#", 1)[0]
     return {a.lower() for a in re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+", section)}
+
+
+def public_week(week: dict) -> dict:
+    """The week's CRM summary without the private tracks: the cofounder search
+    (its people, chats and counts) stays out of the X posts and the investor
+    update."""
+    out = dict(week)
+    for key in ("calls", "moved", "by_track"):
+        out[key] = [r for r in week.get(key, []) if r.get("track") not in PRIVATE_TRACKS]
+    return out
 
 
 def recipients(conn, skip: set[str] | None = None) -> list[dict]:
@@ -136,7 +147,7 @@ def main() -> int:
     conn = cm.crm()
 
     recips = recipients(conn)
-    week = db.week_summary(conn)
+    week = public_week(db.week_summary(conn))
     files = {"WEEK": run_dir / "week.json", "RECIPIENTS": run_dir / "recipients.json"}
     files["WEEK"].write_text(json.dumps(week, ensure_ascii=False, indent=1, default=str))
     files["RECIPIENTS"].write_text(json.dumps(recips, ensure_ascii=False, indent=1))

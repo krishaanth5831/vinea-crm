@@ -143,7 +143,10 @@ update.
 Engineers and builders who could join Vinea as a cofounder. This is a first
 personal message, almost always on LinkedIn, and it reads like one builder
 writing to another, not like outreach. Open with the specific thing they
-built, won or wrote about; never open with thanks for connecting. Then say
+built, won or wrote about; never open with thanks for connecting. Use only
+what is given about them below: if nothing specific is given, open with the
+work their role line describes and never invent a project, post or prize.
+Then say
 it plainly: Krishaanth is building Vinea on his own and is looking for a
 cofounder to build the founding team with. This is the one track where the
 word cofounder belongs in the message; never say or imply that anyone else

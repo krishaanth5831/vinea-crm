@@ -137,6 +137,17 @@ def test_investor_recipients_skip_new_closed_and_opt_outs(conn):
     assert monday_plan.recipients(conn, skip={"a@vc.com"}) == []
 
 
+def test_monday_plan_leaves_the_cofounder_search_out(conn):
+    c = mk(conn, "Possible cofounder", "", track="cofounders", stage="call")
+    db.add_touch(conn, c, "call", body="First chat", channel="video")
+    g = mk(conn, "Grower", "g@x.nl", stage="call")
+    db.add_touch(conn, g, "call", body="Discovery call")
+    week = monday_plan.public_week(db.week_summary(conn))
+    assert [x["name"] for x in week["calls"]] == ["Grower"]
+    assert [x["name"] for x in week["moved"]] == ["Grower"]
+    assert {x["track"] for x in week["by_track"]} == {"growers"}
+
+
 def test_brief_write_back_never_moves_a_set_date(conn):
     from automation.morning_brief import write_back
     pid = mk(conn, "Shane", "s@farm.au", next_step="Waiting for Tue or Wed", next_date="2026-12-08")
