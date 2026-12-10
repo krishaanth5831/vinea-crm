@@ -5,6 +5,7 @@ values" lives here so the front end and the server agree.
 Design (2026-11-05): three screens, four tracks, hypotheses as first-class
 records, two key actions (log a call, approve a draft). Keep this small.
 A fourth, read-only screen (Resources, 2026-11-15) holds the stage guides.
+A fifth track, cofounders (2026-12-10), holds the cofounder search.
 """
 
 import os
@@ -16,9 +17,10 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 DB_PATH = Path(os.environ.get("CRM_DB") or DATA_DIR / "crm.db")
 AUDIO_DIR = DATA_DIR / "calls"
 
-# The four outreach tracks. Each has its own ladder of stages; the People
-# board shows one column per stage. 'closed' means stop contacting.
-TRACKS = ["growers", "engineers", "labs", "angels"]
+# The four outreach tracks plus the cofounder search. Each has its own ladder
+# of stages; the People board shows one column per stage. 'closed' means stop
+# contacting. Order matters: tabs and the due list on Today follow it.
+TRACKS = ["growers", "engineers", "labs", "angels", "cofounders"]
 
 STAGES = {
     # growers: email then phone; discovery call -> demo -> criteria meeting
@@ -31,6 +33,11 @@ STAGES = {
     "labs":      ["new", "contacted", "replied", "call", "eval", "partner", "closed"],
     # angels: relationship + an update every two weeks first; ask only after grower LOIs
     "angels":    ["new", "contacted", "relationship", "updates", "asked", "committed", "closed"],
+    # cofounders: people who could join Vinea as a cofounder. First message
+    # (mostly on LinkedIn) -> reply -> first chat -> working together for a
+    # short trial -> joined. Every message here is written by hand: the
+    # scheduled jobs never draft for this track.
+    "cofounders": ["new", "contacted", "replied", "call", "trial", "joined", "closed"],
 }
 
 # Labels for the stage names that are not self-explanatory.
@@ -40,6 +47,7 @@ STAGE_LABELS = {
     "eval": "eval spec",
     "updates": "update list",
     "reviewing": "reviewing us",
+    "trial": "trial week",
 }
 
 # Vinea module names; call insights get tagged with one so they can be
@@ -130,5 +138,25 @@ syndicates. The goal is a relationship and permission to send a short update
 every two weeks. Do not ask for money. Share what he is learning from growers in one
 line and ask whether they would be open to a short call or to receiving the
 update.
+""",
+    "cofounders": """
+Engineers and builders who could join Vinea as a cofounder. This is a first
+personal message, almost always on LinkedIn, and it reads like one builder
+writing to another, not like outreach. Open with the specific thing they
+built, won or wrote about; never open with thanks for connecting. Use only
+what is given about them below: if nothing specific is given, open with the
+work their role line describes and never invent a project, post or prize.
+Then say
+it plainly: Krishaanth is building Vinea on his own and is looking for a
+cofounder to build the founding team with. This is the one track where the
+word cofounder belongs in the message; never say or imply that anyone else
+is on the team. The ask is small: a first chat, and if that goes well,
+working on something together for about a week to see whether it fits. He
+can add that he is in the Antler residency and, if it turns out to be a
+match, that he can ask Antler about bringing them in as a cofounder; never
+word that as a promise. One pointer to getvinea.nl/build (his build log) in
+the body is fine here. If they are in or near Eindhoven he can offer to meet
+in person, otherwise a video call. Write in English. Leave out: growers'
+names, funding, equity, salary, titles.
 """,
 }

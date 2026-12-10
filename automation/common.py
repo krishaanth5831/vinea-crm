@@ -162,14 +162,22 @@ def make_doc(title: str, markdown: str, run_dir: Path) -> str:
 
 def open_in_chrome(url: str) -> None:
     """Open the link in Chrome. Started as its own transient unit, so a Chrome
-    that this starts is not killed when the timer's service ends."""
+    that this starts is not killed when the timer's service ends. Each call
+    gets its own unit name: one run opens several links (the brief and every
+    meeting prep doc), and a reused name would make the later opens fail."""
+    global _opened
     browser = shutil.which("google-chrome") or shutil.which("xdg-open")
     if not browser:
         return
     cmd = [browser, url]
     if shutil.which("systemd-run"):
-        cmd = ["systemd-run", "--user", "--collect", "--quiet", "--unit", f"vinea-open-{os.getpid()}"] + cmd
+        _opened += 1
+        cmd = ["systemd-run", "--user", "--collect", "--quiet",
+               "--unit", f"vinea-open-{os.getpid()}-{_opened}"] + cmd
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+_opened = 0
 
 
 def publish(note_path: Path, title: str, run_dir: Path, open_it: bool = True) -> str:

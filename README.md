@@ -99,8 +99,11 @@ books a follow-up a week out (a call if there is a phone number on file). On
 Fridays the week's review sits on top, with a button that appends the week's
 call insights to each module's Progress log in the vault.
 
-**People**: a board per track (growers, engineers, labs, angels), one column
-per stage, drag a card to move it. A card opens a drawer: name, company,
+**People**: a board per track (growers, engineers, labs, angels, cofounders),
+one column per stage, drag a card to move it. The cofounders board is the
+cofounder search: new, contacted, replied, call, trial week, joined, closed.
+Its messages are written by hand, so the scheduled jobs in `automation/`
+never draft for it. A card opens a drawer: name, company,
 track, stage, *reach via* (the platform you use with them), next step and
 date, contact details, referrals, timeline.
 

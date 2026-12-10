@@ -536,10 +536,10 @@ def mark_insights_exported(conn, ids: list[int]) -> None:
 
 def today_items(conn, track: str | None = None) -> dict:
     """Everything that belongs on the Today screen, optionally for one track
-    (growers / engineers / labs / angels). `counts` is always over every track
+    (growers / engineers / labs / angels / cofounders). `counts` is always over every track
     (drafts + due per track) so the filter tabs can show what each one holds."""
     t = today()
-    # Due list runs growers first, then engineers, labs, angels (config.TRACKS
+    # Due list runs growers first, then engineers, labs, angels, cofounders (config.TRACKS
     # order, same as the filter tabs); oldest date first within a track.
     rank = " ".join(f"WHEN '{k}' THEN {i}" for i, k in enumerate(config.TRACKS))
     due = rows(conn.execute(

@@ -6,7 +6,7 @@ FIRST read these files (Read tool):
 1. The rules: {{RULES}}. Every draft must follow them exactly. They override anything else.
 2. The follow-up candidates: {{FOLLOWUPS}} (JSON list, best first).
 3. Pending work you must not duplicate: {{PENDING}} (drafts already waiting for approval, by address and person).
-4. The CRM directory, one JSON object per line: {{PEOPLE}}. Use Grep on it to match an email address or a name to a CRM person (field "id"). Fields: name, company, track (growers/engineers/labs/angels), stage, email, phone, next_step, next_date, timeline (latest touches).
+4. The CRM directory, one JSON object per line: {{PEOPLE}}. Use Grep on it to match an email address or a name to a CRM person (field "id"). Fields: name, company, track (growers/engineers/labs/angels/cofounders), stage, email, phone, next_step, next_date, timeline (latest touches).
 5. Recent CRM email touches: {{RECENT_SENT}} (what is already logged as sent in the last days).
 The vault folder {{VINEA}} is readable too: meeting notes are in "02 Customer Meetings" (Grep for a name or company), the playbook for each meeting stage is "02 Customer Meetings/(C) Meeting Playbook — Discovery Call to Signed LOI.md", outreach batch notes are in "03 Outreach".
 
@@ -27,7 +27,7 @@ D. SENT BUT NOT LOGGED. Search `in:sent {{SINCE_QUERY}}`. For every email Krisha
 E. REPLY DRAFTS. For every needs_you email that a written reply can answer, create a Gmail draft reply (create_draft with replyToMessageId = the id of the LAST message in the thread, to = the sender's address, subject "Re: <subject>" unless it already starts with Re:). At most {{REPLY_CAP}} reply drafts, most important first. Rules:
    - Before creating any draft, call list_drafts with query `to:<address>`. If a draft to that address already exists, do not create another; report the existing one instead (its id, kind "reply").
    - Follow the rules note: no URLs, no numbers, the exact signature, never commit to a meeting time (ask which time suits them, or say he will check and come back), no demo promises. Replies do not get the opt-out line.
-   - Do NOT draft (list under not_drafted with the reason): applicant-tracking/no-reply senders, anything that needs a decision only Krishaanth can make (money, legal, NDA terms, prices, which meeting time), anything personal, anything where you are unsure what he wants to say.
+   - Do NOT draft (list under not_drafted with the reason): anyone on the CRM track "cofounders" (people he is talking to about joining Vinea as a cofounder: he writes those himself, so report the message under needs_you and stop there), applicant-tracking/no-reply senders, anything that needs a decision only Krishaanth can make (money, legal, NDA terms, prices, which meeting time), anything personal, anything where you are unsure what he wants to say.
    - Write each reply in the language of the thread only if it is not English and the rules allow; otherwise English.
 
 F. FOLLOW-UPS. Work through the follow-up candidates in order. For each candidate:
@@ -43,12 +43,15 @@ G. MEETINGS TODAY. List today's calendar events (list_events, from {{TODAY}}T00:
       - Who: name, role, company, what they grow or do, CRM track and stage, how we met.
       - So far: what happened in earlier meetings, calls and emails, newest first, with dates. Facts and figures they gave are fine here (internal doc).
       - Goal of this meeting: which playbook meeting this is (for growers: discovery call, demo, criteria meeting, site visit, LOI walk-through) and what it must end with.
-      - Points to discuss: the questions to ask, taken from the playbook stage and from what is still open.
+      - Agenda: three to five lines that fit the meeting's length, in order, so he can run the meeting from this doc.
+      - Questions to ask: the exact questions, written as he would say them, taken from the playbook stage and from what is still open (gaps in the CRM card and the earlier notes).
+      - Talking points: what Krishaanth says, not asks: how he opens, what to recap from their last contact, what to show or explain about Vinea at this stage, and answers ready for the objections they raised before.
       - Deliverables: what Krishaanth promised them and what they promised him, and whether each is done; what he should have ready for this meeting.
       - Watch-outs: their objections or concerns so far, and the rules that matter (no numbers in what he sends after, discovery before demo).
       - The ask to close with.
       Keep it tight: bullets, no filler.
-   3. Report the doc URL (the claude.ai link the tool returns) and a one-line summary. If you cannot create the doc, say why in the summary and still return the prep points in it.
+   3. Report the doc URL (the claude.ai link the tool returns), the event's Google Meet link as join_url (if it has one) and a one-line summary. If creating the doc fails, try once more; if it still fails, say why in the summary and still return the prep points in it.
+   Every meeting with another person gets its own doc, also the ones that are not with growers (investors, engineers, students, partners): then the playbook does not apply, so set the goal from the emails and messages with them.
 
 FINAL CHECK before you answer: re-read every draft body you created. No URL or domain, no digits except dates of earlier contact and the signature phone, no banned word, exact signature, opt-out line only on cold follow-ups and last emails, one draft per address. If a draft breaks a rule you cannot fix (you cannot edit drafts), mention it in that draft's summary starting with "CHECK:".
 
