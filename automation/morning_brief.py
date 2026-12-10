@@ -115,8 +115,9 @@ def followup_candidates(conn, today: date, pending_addresses: set[str],
     people = cm.rows(conn.execute(
         "SELECT id, name, company, track, stage, email, phone, next_step, next_date FROM people "
         "WHERE email != '' AND stage NOT IN ('closed', 'new', 'updates') "
-        # angels hear from us through the weekly investor update instead
-        "AND track != 'angels'"))
+        # angels hear from us through the weekly investor update instead;
+        # cofounder conversations are written by hand, never by the brief
+        "AND track NOT IN ('angels', 'cofounders')"))
     cands, seen_addr = [], set()
     for p in people:
         addr = p["email"].strip().lower()

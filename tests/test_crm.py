@@ -28,7 +28,11 @@ def person(c, **kw):
 
 def test_meta_and_empty_today(client):
     m = client.get("/api/meta").json()
-    assert m["tracks"] == ["growers", "engineers", "labs", "angels"]
+    assert m["tracks"] == ["growers", "engineers", "labs", "angels", "cofounders"]
+    # every track has a ladder that starts new -> contacted and ends closed, and a draft brief
+    for t in m["tracks"]:
+        assert m["stages"][t][:2] == ["new", "contacted"] and m["stages"][t][-1] == "closed", t
+        assert config.TRACK_BRIEFS[t].strip(), t
     assert m["threshold"] == 5
     t = client.get("/api/today").json()
     assert t["due"] == [] and t["drafts"] == []
@@ -314,6 +318,29 @@ def test_due_list_runs_growers_first(client):
     person(client, name="Zed Grower", next_step="Call", next_date=yesterday)
     person(client, name="Eng", track="engineers", next_step="Call", next_date=yesterday)
     assert [d["track"] for d in client.get("/api/today").json()["due"]] == ["growers", "engineers", "angels"]
+
+
+def test_cofounders_have_their_own_board(client):
+    p = person(client, name="Possible Cofounder", company="Robotics at a machine builder", track="cofounders",
+               linkedin="https://www.linkedin.com/in/possible-cofounder")
+    assert p["stage"] == "new" and p["channel"] == "linkedin"
+    # no date on the card: it sits on the board and stays off Today
+    t = client.get("/api/today").json()
+    assert t["due"] == [] and t["drafts"] == [] and t["upcoming"] == []
+    assert [x["id"] for x in client.get("/api/people?track=cofounders").json()] == [p["id"]]
+    # its own ladder: reply, first chat, a trial week, joined
+    for stage in ("contacted", "replied", "call", "trial", "joined"):
+        assert client.patch(f"/api/people/{p['id']}", json={"stage": stage}).json()["stage"] == stage
+    assert client.get("/api/meta").json()["stage_labels"]["trial"] == "trial week"
+    assert client.patch(f"/api/people/{p['id']}", json={"stage": "loi"}).status_code == 400
+    # a LinkedIn draft sent from the card books the touch and the follow-up like any other track
+    q = person(client, name="Second One", track="cofounders", linkedin="https://www.linkedin.com/in/second-one")
+    d = client.post(f"/api/people/{q['id']}/drafts", json={"channel": "linkedin", "body": "Hi"}).json()
+    assert client.get("/api/today?track=cofounders").json()["drafts"][0]["id"] == d["id"]
+    client.patch(f"/api/drafts/{d['id']}", json={"status": "sent"})
+    q2 = client.get(f"/api/people/{q['id']}").json()
+    assert q2["stage"] == "contacted" and q2["touches"][0]["channel"] == "linkedin"
+    assert q2["next_date"] == (date.today() + timedelta(days=config.FOLLOW_UP_DAYS)).isoformat()
 
 
 def test_stage_guides_cover_the_growers_ladder(client):

@@ -79,6 +79,14 @@ def test_angels_get_the_weekly_update_not_follow_ups(conn):
     assert ladder(conn) == {}
 
 
+def test_cofounders_never_get_a_drafted_follow_up(conn):
+    c = mk(conn, "Possible cofounder", "c@example.com", track="cofounders")
+    sent(conn, c, "2026-11-20")
+    g = mk(conn, "Grower", "g@x.nl")
+    sent(conn, g, "2026-11-20")
+    assert ladder(conn) == {"Grower": "follow_up"}
+
+
 def test_pending_drafts_block_a_second_email(conn):
     a = mk(conn, "One", "one@x.nl")
     sent(conn, a, "2026-11-20")

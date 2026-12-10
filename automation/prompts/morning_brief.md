@@ -6,7 +6,7 @@ FIRST read these files (Read tool):
 1. The rules: {{RULES}}. Every draft must follow them exactly. They override anything else.
 2. The follow-up candidates: {{FOLLOWUPS}} (JSON list, best first).
 3. Pending work you must not duplicate: {{PENDING}} (drafts already waiting for approval, by address and person).
-4. The CRM directory, one JSON object per line: {{PEOPLE}}. Use Grep on it to match an email address or a name to a CRM person (field "id"). Fields: name, company, track (growers/engineers/labs/angels), stage, email, phone, next_step, next_date, timeline (latest touches).
+4. The CRM directory, one JSON object per line: {{PEOPLE}}. Use Grep on it to match an email address or a name to a CRM person (field "id"). Fields: name, company, track (growers/engineers/labs/angels/cofounders), stage, email, phone, next_step, next_date, timeline (latest touches).
 5. Recent CRM email touches: {{RECENT_SENT}} (what is already logged as sent in the last days).
 The vault folder {{VINEA}} is readable too: meeting notes are in "02 Customer Meetings" (Grep for a name or company), the playbook for each meeting stage is "02 Customer Meetings/(C) Meeting Playbook — Discovery Call to Signed LOI.md", outreach batch notes are in "03 Outreach".
 
@@ -27,7 +27,7 @@ D. SENT BUT NOT LOGGED. Search `in:sent {{SINCE_QUERY}}`. For every email Krisha
 E. REPLY DRAFTS. For every needs_you email that a written reply can answer, create a Gmail draft reply (create_draft with replyToMessageId = the id of the LAST message in the thread, to = the sender's address, subject "Re: <subject>" unless it already starts with Re:). At most {{REPLY_CAP}} reply drafts, most important first. Rules:
    - Before creating any draft, call list_drafts with query `to:<address>`. If a draft to that address already exists, do not create another; report the existing one instead (its id, kind "reply").
    - Follow the rules note: no URLs, no numbers, the exact signature, never commit to a meeting time (ask which time suits them, or say he will check and come back), no demo promises. Replies do not get the opt-out line.
-   - Do NOT draft (list under not_drafted with the reason): applicant-tracking/no-reply senders, anything that needs a decision only Krishaanth can make (money, legal, NDA terms, prices, which meeting time), anything personal, anything where you are unsure what he wants to say.
+   - Do NOT draft (list under not_drafted with the reason): anyone on the CRM track "cofounders" (people he is talking to about joining Vinea as a cofounder: he writes those himself, so report the message under needs_you and stop there), applicant-tracking/no-reply senders, anything that needs a decision only Krishaanth can make (money, legal, NDA terms, prices, which meeting time), anything personal, anything where you are unsure what he wants to say.
    - Write each reply in the language of the thread only if it is not English and the rules allow; otherwise English.
 
 F. FOLLOW-UPS. Work through the follow-up candidates in order. For each candidate:
